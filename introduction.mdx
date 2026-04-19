@@ -1,0 +1,57 @@
+---
+title: "BTC Trading Since 2020: Open-Intelligence Archive"
+description: "A public, timestamped archive of real BTC trading on BitMEX from 2020 to present — 173k+ executions, full wallet history, and an auditable equity curve."
+---
+
+This is an open-intelligence experiment, not a prediction service. The archive is a public, continuously updated mirror of a real BitMEX trading account spanning nearly six years — 43,214 orders, 173,058 execution rows, and a full wallet ledger — published so readers can inspect the actual record in sequence rather than rely on retrospective summaries or curated screenshots. BitMEX recognized the account holder, Paul Wei ([@coolish](https://x.com/coolish)), on its public Hall of Legends page for a 70x Bitcoin-trading return over three years. What makes this archive unusual is that much of the trail was public before the outcome was known — making it a more durable record of decision-making under uncertainty than a victory lap assembled after the fact.
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Download the dataset and start exploring the data in minutes
+  </Card>
+  <Card title="Execution Ledger" icon="list-check" href="/dataset/execution-ledger">
+    173,058 rows of primary trade execution history from BitMEX
+  </Card>
+  <Card title="Equity Curve Methodology" icon="chart-line" href="/methodology/equity-curve">
+    How the auditable XBT-equivalent wealth curve is constructed
+  </Card>
+  <Card title="Schema Reference" icon="table" href="/reference/schema">
+    Column definitions for every file in the dataset
+  </Card>
+</CardGroup>
+
+## What this archive contains
+
+The repository is a flat collection of CSV files exported directly from BitMEX API endpoints, alongside a derived equity curve and a build manifest with checksums, row counts, and time ranges. Every file uses stable root filenames and is tagged daily via Git (`data-YYYY-MM-DD`), giving readers both a current snapshot and a full version history.
+
+<CardGroup cols={2}>
+  <Card title="Wallet History" icon="wallet" href="/dataset/wallet-history">
+    17,099 rows covering deposits, withdrawals, funding, realised PnL, and conversions
+  </Card>
+  <Card title="Snapshots" icon="camera" href="/dataset/snapshots">
+    Terminal position, wallet, and margin anchors for state reconstruction
+  </Card>
+  <Card title="Reference Files" icon="book" href="/dataset/reference-files">
+    Instrument dictionary and asset metadata for interpreting symbols and scales
+  </Card>
+  <Card title="Privacy Policy" icon="shield" href="/methodology/privacy-policy">
+    What is redacted and why in the public version of this dataset
+  </Card>
+</CardGroup>
+
+## Key facts from the latest build
+
+| Metric | Value |
+|---|---|
+| Dataset window | 2020-05-01 → 2026-04-17 |
+| Execution rows | 173,058 |
+| Order rows | 43,214 |
+| Wallet history rows | 17,099 |
+| Baseline balance | 1.83953943 XBT at 2020-05-01 |
+| Adjusted wealth | 96.38685218 XBT (52.397274x vs baseline) |
+| BTC concentration (2024+) | ~99.0% of executed trade notional |
+| Live companion site | [wsnb.online](https://wsnb.online) |
+
+<Note>
+  This archive is for long-horizon manual discretionary trading analysis — regime adaptation, position sizing, drawdown handling, and multi-year compounding under uncertainty. It is not suited for HFT, central limit order book microstructure research, or millisecond price prediction.
+</Note>

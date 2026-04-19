@@ -1,0 +1,80 @@
+---
+title: "BTC Trading Dataset Terminology and Key Concepts"
+description: "Definitions for BitMEX-specific terms, ticker symbols, contract types, and equity curve concepts used throughout the BTC Trading Since 2020 dataset."
+---
+
+This page defines terms used throughout the dataset files and documentation. Many terms are BitMEX-specific or crypto-futures-specific and differ from traditional finance conventions. If a term appears in a CSV column name or in the README, its definition is here.
+
+## Currency and ticker symbols
+
+| Term | Meaning |
+|---|---|
+| XBT | Alternative ticker for Bitcoin used by some exchanges (ISO 4217 convention). Same as BTC. |
+| XBt | Satoshis — the smallest unit of Bitcoin. 1 XBT = 100,000,000 XBt. Used in integer-valued columns. |
+| USDt | Tether USD stablecoin on BitMEX |
+| USDT | Same as USDt; both notations appear in different contexts |
+
+## Contract types
+
+<AccordionGroup>
+  <Accordion title="Inverse perpetual swap (FFWCSX)">
+    A perpetual contract where the position size is denominated in USD but settled in XBT. The account's primary instrument — XBTUSD — is an inverse perpetual. Because settlement is in XBT, profits and losses accrue directly in BTC.
+
+    In the instrument dictionary, these contracts have `isInverse = true` and `typ = "FFWCSX"`. The majority of trading activity in this dataset (approximately 98.9% by settled notional) is in inverse perpetuals.
+  </Accordion>
+
+  <Accordion title="Linear perpetual swap">
+    A perpetual contract settled in a stablecoin (e.g., USDt). Less common in this account's history — approximately 1.1% of executed notional. Linear perpetuals have `isInverse = false` in the instrument dictionary.
+  </Accordion>
+
+  <Accordion title="Futures contracts">
+    Fixed-expiry contracts. Included in the execution history but much less common than perpetuals. They have a non-null `expiry` and `settle` timestamp in `api-v1-instrument.all.csv`.
+  </Accordion>
+
+  <Accordion title="Quanto contract">
+    A contract where the settlement currency differs from both the underlying and the quote currency. Rare in this dataset. Identified by `isQuanto = true` in the instrument dictionary.
+  </Accordion>
+</AccordionGroup>
+
+## Order and execution terminology
+
+| Term | Meaning |
+|---|---|
+| execType | Categorizes an execution row: `"Trade"` (filled), `"Funding"` (funding payment), `"Settlement"` (contract settlement), `"New"` / `"Canceled"` (lifecycle events) |
+| lastQty | Quantity actually executed in this fill (contracts) |
+| lastPx | Price at which this fill executed |
+| realisedPnl | PnL booked from closed positions (satoshis) |
+| homeNotional | Position value in the home (settlement) currency |
+| foreignNotional | Position value in the foreign (quote) currency |
+| lastLiquidityInd | `"AddedLiquidity"` = maker (limit order placed first); `"RemovedLiquidity"` = taker (market order) |
+| trdMatchID | Exchange-level trade match identifier linking buy and sell sides |
+
+## Position and margin terminology
+
+| Term | Meaning |
+|---|---|
+| crossMargin | `true` = cross-margin (shared margin pool across positions); `false` = isolated margin |
+| initMarginReq | Initial margin requirement as a fraction (e.g., 0.01 = 1%) |
+| maintMarginReq | Maintenance margin requirement; liquidation is triggered when margin falls below this level |
+| markPrice | Exchange's mark price used for unrealised PnL calculation (derived from spot index, not last trade) |
+| liquidationPrice | Price at which the position would be liquidated given current margin |
+| unrealisedPnl | Current open position PnL not yet booked, in satoshis |
+| marginUsedPcnt | Percentage of margin balance currently allocated to open positions |
+
+## Equity curve terminology
+
+| Term | Meaning |
+|---|---|
+| Adjusted wealth | Wallet-equivalent wealth after stripping out later deposits and adding back later withdrawals. Closer to the trading result itself rather than the raw balance. |
+| Marked-to-market wealth | Same as adjusted wealth but uses margin balance, so it includes unrealised PnL from open positions. |
+| Baseline | The starting reference point: 1.83953943 XBT on 2020-05-01T14:39:40.387Z — the first fully-funded wallet balance after the final deposit on the first trading day. |
+| Wealth multiple | Adjusted wealth divided by baseline. 52.4x means the adjusted account is worth 52.4 times the baseline starting value. |
+
+## Funding rate terminology
+
+| Term | Meaning |
+|---|---|
+| fundingRate | Periodic payment rate exchanged between longs and shorts. Positive = longs pay shorts; negative = shorts pay longs. |
+| fundingInterval | How often funding is applied (typically 8 hours on BitMEX perpetuals). |
+| fundingBaseRate | Base component of the funding calculation, derived from the interest rate differential. |
+| indicativeFundingRate | Forward-looking estimate of the next funding payment, based on the current premium index. |

@@ -1,0 +1,70 @@
+---
+title: "How the Derived Equity Curve Is Constructed"
+description: "How the XBT-equivalent derived equity curve is built from wallet history events, including baseline selection, cash-flow adjustments, and USDt conversion."
+---
+
+The `derived-equity-curve.csv` file is an intentionally simple and auditable XBT-equivalent wealth curve that tracks adjusted wealth from a 2020 baseline. Rather than producing a proprietary mark-to-market NAV across every asset BitMEX ever credited, it is derived directly from the published wallet history — meaning readers can verify every step of the methodology themselves using only the files in this repository.
+
+## Baseline definition
+
+The baseline is the first fully-funded XBT wallet balance after the final completed deposit on the first trading day: **2020-05-01T14:39:40.387Z**, with a value of **1.83953943 XBT**. The only completed external deposits across the entire history were two initial XBT deposits made on 2020-05-01, totalling 1.77199051 XBT. There have been no completed deposits since that date, making the baseline a clean, one-time starting point for all subsequent performance measurement.
+
+## Cash-flow adjustments
+
+The curve is built by walking forward through the wallet history and applying the following rules in order:
+
+<Steps>
+  <Step title="Track wallet-equivalent wealth across XBT and USDt balances">
+    Wealth is measured as the XBT wallet balance plus the USDt wallet balance converted to XBT, so both settlement currencies are captured in a single XBT-denominated figure.
+  </Step>
+  <Step title="Establish the baseline">
+    The baseline is the first fully-funded XBT wallet balance after the final completed deposit on the first trading day (2020-05-01T14:39:40.387Z, 1.83953943 XBT). All subsequent measurement is relative to this point.
+  </Step>
+  <Step title="Apply cash-flow neutralization after baseline">
+    After the baseline, completed withdrawals are added back, completed deposits are subtracted, and internal `Transfer` rows are neutralized. This strips out the effect of money moving in or out of the account so the curve reflects trading performance rather than funding activity.
+  </Step>
+  <Step title="Treat Conversion and SpotTrade pairs as internal swaps">
+    `Conversion` and XBT/USDt `SpotTrade` pairs are treated as internal wallet swaps, not losses. Rotating between XBT and USDt does not generate a realized loss event in the curve.
+  </Step>
+  <Step title="Convert USDt balances back to XBT">
+    USDt balances are converted back into XBT using the latest observed internal XBT/USDT conversion or spot rate recorded in the published wallet ledger. No external price feed is required.
+  </Step>
+  <Step title="Use timestamp-first event ordering">
+    For wallet-history-driven cash flows, event ordering uses `timestamp` when BitMEX provides it. The `transactTime` field is preserved as the original exchange field but is not blindly treated as the accounting-effective order.
+  </Step>
+  <Step title="Output a public-friendly XBT-equivalent wealth curve">
+    The resulting series is a public-friendly XBT-equivalent wealth curve. It is not a full historical mark-to-market NAV across every non-XBT wallet or every asset BitMEX ever credited.
+  </Step>
+</Steps>
+
+## Adjusted vs marked wealth
+
+The `derived-equity-curve.csv` file exposes four primary output columns:
+
+| Column | Description |
+|---|---|
+| `adjustedWealthXBT` | Wallet-equivalent curve using the XBT wallet balance (realized PnL only — open positions have no effect). |
+| `adjustedMarkedWealthXBT` | Same framework but uses the margin balance, so unrealized PnL from open positions is included. |
+| `adjustedWealthMultipleVsBaseline` | `adjustedWealthXBT` divided by the baseline of 1.83953943 XBT, giving the growth multiple. |
+| `adjustedMarkedMultipleVsBaseline` | `adjustedMarkedWealthXBT` divided by the baseline of 1.83953943 XBT, giving the marked growth multiple. |
+
+The two wealth columns differ only when open positions carry material unrealized PnL. Between positions, they converge to the same value.
+
+## Why ~98.9% XBT-settled
+
+Almost all trading in this account was BTC-settled on BitMEX. By executed trade notional grouped by settlement currency, approximately **98.9%** settles in XBT and only approximately **1.1%** settles in USDt. This is why the realized PnL story is overwhelmingly about BTC quantity and BTC-denominated value changing over time. The USDt component is a small supplementary layer; the equity curve accounts for it but it is not the primary driver of the result.
+
+## Summary statistics
+
+| Metric | Value |
+|---|---|
+| Baseline timestamp | 2020-05-01T14:39:40.387Z |
+| Baseline balance | 1.83953943 XBT |
+| Completed deposits applied in curve | 1.77199051 XBT (two initial deposits on 2020-05-01; no new deposits after that date) |
+| Total completed withdrawals | 66.00180000 XBT |
+| Latest adjusted wealth | 96.38685218 XBT (52.397274x) |
+| Latest adjusted marked wealth | 95.75314961 XBT (52.052785x) |
+
+<Note>
+  This methodology keeps things auditable from the published files themselves while avoiding false cliffs when the account temporarily rotates between XBT and USDt.
+</Note>

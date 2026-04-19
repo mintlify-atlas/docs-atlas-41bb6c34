@@ -1,0 +1,135 @@
+---
+title: "Order Ledger — api-v1-order.csv Column Reference"
+description: "Order intent and lifecycle ledger with 43,214 rows. Covers every order placed, modified, canceled, or rejected on this BitMEX account from 2020 to 2026."
+---
+
+`api-v1-order.csv` is the order intent and lifecycle ledger for this dataset. It contains 43,214 rows spanning from `2020-05-01` to `2026-04-14`, covering every order placed, modified, canceled, or rejected on the account over nearly six years. The data is sourced from the BitMEX `/api/v1/order` endpoint.
+
+The order ledger captures intent and lifecycle state: what was placed, at what price, with what parameters, and what happened to it. This is distinct from the execution ledger (`api-v1-execution-tradeHistory.csv`), which records the actual fills. A single order can produce multiple execution rows — for example, a large limit order that fills in several partial tranches will appear once here but generate multiple rows in the execution ledger. Use the shared `orderID` field to join between the two files.
+
+## Column reference
+
+<ResponseField name="timestamp" type="string (datetime)">
+  Most recent update time for this order row. Reflects the last state change (fill, cancel, modification).
+</ResponseField>
+
+<ResponseField name="transactTime" type="string (datetime)">
+  Original order placement time.
+</ResponseField>
+
+<ResponseField name="ordStatus" type="string">
+  Current order state. Values: `"New"` (live, unfilled), `"PartiallyFilled"` (partially filled and still working), `"Filled"` (fully filled), `"Canceled"` (canceled before full fill), `"Rejected"` (rejected by the exchange).
+</ResponseField>
+
+<ResponseField name="ordType" type="string">
+  Order type. Values: `"Limit"`, `"Market"`, `"Stop"`, `"StopLimit"`, `"MarketIfTouched"`, `"LimitIfTouched"`.
+</ResponseField>
+
+<ResponseField name="symbol" type="string">
+  BitMEX instrument symbol, e.g. `XBTUSD`, `XBTUSDT`. Join to `api-v1-instrument.all.csv` for contract specs.
+</ResponseField>
+
+<ResponseField name="side" type="string">
+  `"Buy"` or `"Sell"`.
+</ResponseField>
+
+<ResponseField name="orderQty" type="integer">
+  Total order quantity in contract units as originally placed.
+</ResponseField>
+
+<ResponseField name="cumQty" type="integer">
+  Cumulative filled quantity at the time of the last update.
+</ResponseField>
+
+<ResponseField name="leavesQty" type="integer">
+  Remaining unfilled quantity (`orderQty - cumQty`).
+</ResponseField>
+
+<ResponseField name="price" type="number">
+  Limit price. Null for market orders and triggered-market stop orders.
+</ResponseField>
+
+<ResponseField name="avgPx" type="number">
+  Average fill price across all fills on this order. Null if unfilled.
+</ResponseField>
+
+<ResponseField name="stopPx" type="number">
+  Stop trigger price for stop-type orders. Null for non-stop orders.
+</ResponseField>
+
+<ResponseField name="timeInForce" type="string">
+  Time-in-force instruction. Values: `"GoodTillCancel"`, `"ImmediateOrCancel"`, `"FillOrKill"`, `"Day"`.
+</ResponseField>
+
+<ResponseField name="execInst" type="string">
+  Execution instructions. A common value is `"ParticipateDoNotInitiate"`, which marks the order as post-only (maker-only).
+</ResponseField>
+
+<ResponseField name="displayQty" type="integer">
+  Iceberg display quantity. If set, only this quantity is visible on the order book at any time.
+</ResponseField>
+
+<ResponseField name="workingIndicator" type="boolean">
+  Whether the order was live and working on the order book at the time of this row.
+</ResponseField>
+
+<ResponseField name="triggered" type="string">
+  Whether and how this order was triggered, e.g. `"StopOrderTriggered"` for stop orders that activated.
+</ResponseField>
+
+<ResponseField name="orderID" type="string">
+  UUID for this order. Use this to join to `orderID` in `api-v1-execution-tradeHistory.csv`.
+</ResponseField>
+
+<ResponseField name="currency" type="string">
+  Position currency for the instrument (e.g., `"USD"` for XBTUSD).
+</ResponseField>
+
+<ResponseField name="ordRejReason" type="string">
+  Reason for rejection when `ordStatus` is `"Rejected"`. Empty for non-rejected orders.
+</ResponseField>
+
+<ResponseField name="settlCurrency" type="string">
+  Settlement currency. `"XBt"` for XBT-settled contracts; `"USDt"` for USDT-settled contracts.
+</ResponseField>
+
+<ResponseField name="strategy" type="string">
+  Strategy tag applied to the order at placement time, if any.
+</ResponseField>
+
+## Usage notes
+
+<Tip>
+  This file is better suited for studying order management behavior: sizing decisions, order type mix, cancellation patterns, and stop placement. The execution ledger (`api-v1-execution-tradeHistory.csv`) is better for studying realized PnL, funding impact, and fill quality, since it contains the `realisedPnl`, `execCost`, and `execComm` fields that are absent here.
+
+  Note: the `text` column is removed in the public version of this dataset per the project privacy policy.
+</Tip>
+
+## Key statistics
+
+| Field        | Value                          |
+| ------------ | ------------------------------ |
+| Rows         | 43,214                         |
+| First event  | `2020-05-01T09:03:47.360Z`     |
+| Last event   | `2026-04-14T14:00:13.316Z`     |
+| File size    | 7.8 MB                         |
+| SHA-256      | `3af35659903bf9b1dfdb4c4a5524da56d65981451919d884f7a71e08b09050c4` |
+
+## Example usage
+
+```python
+import pandas as pd
+
+df = pd.read_csv("api-v1-order.csv", parse_dates=["timestamp", "transactTime"])
+
+total = len(df)
+canceled = df[df["ordStatus"] == "Canceled"]
+cancel_rate = len(canceled) / total
+
+print(f"Total orders:    {total:,}")
+print(f"Canceled orders: {len(canceled):,}")
+print(f"Cancel rate:     {cancel_rate:.1%}")
+
+# Canceled orders by order type
+print(canceled.groupby("ordType").size().sort_values(ascending=False))
+```

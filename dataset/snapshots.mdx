@@ -1,0 +1,79 @@
+---
+title: "Terminal Snapshots — Position, Wallet, and Margin"
+description: "Three point-in-time snapshot files anchoring the terminal state of positions, wallet balances, and margin at the time of the latest dataset build."
+---
+
+The three snapshot files — position, wallet, and margin — are terminal state anchors captured at export time. Unlike the ledger files that grow with each new build, these snapshots represent a single point-in-time read of the live account state at the moment the dataset was last exported. They are useful for reconstructing the full account state at the latest build timestamp (`2026-04-17`) and for cross-checking derived metrics computed from the ledger files against the exchange's own current-state view.
+
+## File summary
+
+| File | Source endpoint | Rows | Role |
+| ---- | --------------- | ---- | ---- |
+| `api-v1-position.snapshot.csv` | `/api/v1/position` | 1 | Terminal open position anchor |
+| `api-v1-user-wallet.snapshot-all.csv` | `/api/v1/user/wallet?currency=all` | 15 | Terminal wallet balance anchor |
+| `api-v1-user-margin.snapshot-all.csv` | `/api/v1/user/margin?currency=all` | 15 | Terminal margin and equity anchor |
+
+## Position snapshot
+
+`api-v1-position.snapshot.csv` contains 1 row representing the single open position held at export time (`2026-04-17T11:53:30.513Z`). It is sourced from the BitMEX `/api/v1/position` endpoint. The file reflects whichever instrument was open at build time — the latest build shows one active XBTUSDT position.
+
+Key columns:
+
+| Column | Description |
+| ------ | ----------- |
+| `symbol` | Instrument ticker for the open position |
+| `currentQty` | Net open quantity in contract units (positive = long, negative = short) |
+| `avgEntryPrice` | Average entry price of the current position |
+| `breakEvenPrice` | Price at which the position breaks even after fees |
+| `markPrice` | Current mark price at snapshot time |
+| `liquidationPrice` | Estimated liquidation price |
+| `bankruptPrice` | Estimated bankruptcy price |
+| `unrealisedPnl` | Unrealised P&L in satoshis at snapshot time |
+| `realisedPnl` | Realised P&L accumulated in the current session, in satoshis |
+| `leverage` | Configured leverage for the position |
+| `crossMargin` | Whether the position uses cross margin |
+| `initMarginReq` | Initial margin requirement rate |
+| `maintMarginReq` | Maintenance margin requirement rate |
+
+## Wallet snapshot
+
+`api-v1-user-wallet.snapshot-all.csv` contains 15 rows — one per currency — representing the terminal wallet balance across all BitMEX wallet currencies at export time. Sourced from `/api/v1/user/wallet?currency=all`.
+
+Key columns:
+
+| Column | Description |
+| ------ | ----------- |
+| `currency` | Currency code (e.g., `XBt`, `USDt`) |
+| `amount` | Current wallet balance in the currency's base unit |
+| `deposited` | Lifetime deposited amount |
+| `withdrawn` | Lifetime withdrawn amount |
+| `transferIn` | Lifetime transfer-in amount |
+| `transferOut` | Lifetime transfer-out amount |
+| `pendingCredit` | Pending incoming credit |
+| `pendingDebit` | Pending outgoing debit |
+
+## Margin snapshot
+
+`api-v1-user-margin.snapshot-all.csv` contains 15 rows — one per currency — representing the terminal margin and equity state across all currencies at export time (`2026-04-17T16:18:45.506Z`). Sourced from `/api/v1/user/margin?currency=all`.
+
+Key columns:
+
+| Column | Description |
+| ------ | ----------- |
+| `currency` | Currency code |
+| `walletBalance` | Wallet balance in the currency's base unit |
+| `marginBalance` | Margin balance (wallet balance + unrealised PnL) |
+| `availableMargin` | Available margin for new positions |
+| `withdrawableMargin` | Margin available for withdrawal |
+| `unrealisedPnl` | Unrealised P&L across open positions |
+| `realisedPnl` | Realised P&L in the current session |
+| `marginLeverage` | Effective leverage across all open positions |
+| `marginUsedPcnt` | Percentage of margin currently in use |
+
+## When to use snapshots
+
+<Tip>
+  The snapshot files are best used to anchor reconstructions at the latest build time — for example, to verify that a wallet balance derived from the `walletHistory` ledger matches the exchange's own reported `walletBalance` in the margin snapshot.
+
+  For historical state reconstruction across the full dataset window, use `api-v1-user-walletHistory.csv` and `api-v1-execution-tradeHistory.csv` together. Snapshots only reflect the state at the moment of export and cannot substitute for a full ledger replay.
+</Tip>

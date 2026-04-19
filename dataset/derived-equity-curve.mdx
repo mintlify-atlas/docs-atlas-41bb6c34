@@ -1,0 +1,141 @@
+---
+title: "Derived Equity Curve — derived-equity-curve.csv"
+description: "A pre-computed XBT-equivalent wealth curve with 17,083 rows, tracking adjusted account wealth from the 2020 baseline through the latest build."
+---
+
+`derived-equity-curve.csv` is the pre-computed XBT-equivalent wealth series for this dataset. It contains 17,083 rows spanning from the baseline timestamp `2020-05-01T14:39:40.387Z` through the latest build at `2026-04-17T12:14:50.533Z`. Unlike the other files, this is a derived output — not a direct API export — built from `api-v1-user-walletHistory.csv` using an auditable methodology that is fully reproducible from the published ledger files.
+
+The curve tracks wallet-equivalent wealth across both XBT and USDt balances, adjusting for external deposits and withdrawals so the series reflects trading outcomes rather than capital injection. USDt balances are converted to XBT using the latest observed internal conversion or spot rate at each row, keeping the series expressed in a single unit throughout.
+
+## Key summary values
+
+| Metric | Value |
+| ------ | ----- |
+| Baseline timestamp | `2020-05-01T14:39:40.387Z` |
+| Baseline balance | 1.83953943 XBT |
+| Total completed deposits (all-time, XBT ledger) | 1.77199051 XBT (two initial deposits on 2020-05-01; no deposits since) |
+| Total completed withdrawals (after baseline) | 66.00180000 XBT |
+| Latest adjusted wealth | 96.38685218 XBT |
+| Latest adjusted wealth multiple vs baseline | 52.397274× |
+| Latest adjusted marked wealth | 95.75314961 XBT |
+| Latest adjusted marked multiple vs baseline | 52.052785× |
+
+## Column reference
+
+<ResponseField name="timestamp" type="string (datetime)">
+  Event timestamp for this row, matching the `timestamp` field in the source wallet history rows. Rows are ordered by this field.
+</ResponseField>
+
+<ResponseField name="transactTime" type="string (datetime)">
+  Original exchange transaction time from the source wallet history row.
+</ResponseField>
+
+<ResponseField name="transactType" type="string">
+  Transaction type from the source wallet history row (e.g., `"RealisedPNL"`, `"Funding"`, `"Deposit"`, `"Withdrawal"`).
+</ResponseField>
+
+<ResponseField name="transactStatus" type="string">
+  Transaction status from the source wallet history row.
+</ResponseField>
+
+<ResponseField name="reference" type="string">
+  Internal reference identifier for the event.
+</ResponseField>
+
+<ResponseField name="eventCurrencies" type="string">
+  Currencies involved in this event row.
+</ResponseField>
+
+<ResponseField name="walletBalanceXBT" type="number">
+  Raw XBT wallet balance in XBT at this point in time (converted from satoshis using scale 8).
+</ResponseField>
+
+<ResponseField name="usdtWalletBalanceUSDt" type="number">
+  USDt wallet balance in USDt at this point in time.
+</ResponseField>
+
+<ResponseField name="xbtUsdtRate" type="number">
+  XBT/USDt conversion rate used at this row, sourced from the latest observed internal conversion or spot rate in the wallet ledger.
+</ResponseField>
+
+<ResponseField name="walletBalanceXBTEquivalent" type="number">
+  Combined wallet value in XBT: `walletBalanceXBT + (usdtWalletBalanceUSDt / xbtUsdtRate)`.
+</ResponseField>
+
+<ResponseField name="marginBalanceXBT" type="number">
+  XBT margin balance at this point in time (wallet balance plus unrealised PnL from open XBT-settled positions).
+</ResponseField>
+
+<ResponseField name="marginBalanceXBTEquivalent" type="number">
+  Combined margin balance in XBT equivalent, including USDt margin balance converted at `xbtUsdtRate`.
+</ResponseField>
+
+<ResponseField name="cumulativeCompletedDepositsAfterBaselineXBT" type="number">
+  Running total of completed external XBT deposits received after the baseline date. Subtracted from wallet balance in the adjusted wealth calculation.
+</ResponseField>
+
+<ResponseField name="cumulativeCompletedWithdrawalsAfterBaselineXBT" type="number">
+  Running total of completed external XBT withdrawals after the baseline date. Added back into the adjusted wealth calculation so withdrawals do not create artificial drawdowns.
+</ResponseField>
+
+<ResponseField name="adjustedWealthXBT" type="number">
+  Wallet-equivalent wealth after adjusting for deposits and withdrawals: `walletBalanceXBTEquivalent − cumulativeCompletedDepositsAfterBaselineXBT + cumulativeCompletedWithdrawalsAfterBaselineXBT`. Internal transfers are neutralized.
+</ResponseField>
+
+<ResponseField name="adjustedWealthMultipleVsBaseline" type="number">
+  Ratio of `adjustedWealthXBT` to the baseline balance. A value of 52.397274 means adjusted wealth is 52.4× the starting balance.
+</ResponseField>
+
+<ResponseField name="adjustedMarkedWealthXBT" type="number">
+  Same as `adjustedWealthXBT` but computed using the margin balance (`marginBalanceXBTEquivalent`) instead of the wallet balance, so it includes unrealised PnL from open positions.
+</ResponseField>
+
+<ResponseField name="adjustedMarkedMultipleVsBaseline" type="number">
+  Ratio of `adjustedMarkedWealthXBT` to the baseline balance.
+</ResponseField>
+
+<ResponseField name="baselineBalanceXBT" type="number">
+  The fixed baseline value (1.83953943 XBT). Constant across all rows.
+</ResponseField>
+
+<ResponseField name="baselineTimestamp" type="string (datetime)">
+  The fixed baseline timestamp (`2020-05-01T14:39:40.387Z`). Constant across all rows.
+</ResponseField>
+
+<ResponseField name="methodologyVersion" type="string">
+  Version identifier for the derivation methodology used to produce this file.
+</ResponseField>
+
+## Adjusted vs marked wealth
+
+`adjustedWealthXBT` uses the wallet balance — the account's realised, settled equity. It excludes unrealised PnL sitting in open positions, so it represents the value you would have if all positions were closed at that instant.
+
+`adjustedMarkedWealthXBT` uses the margin balance instead, which adds the current mark-to-market unrealised PnL on top of the wallet balance. It reflects the full economic value of the account including open risk. The two series diverge when there are large open positions and converge when positions are flat.
+
+For the full methodology, see [Derived performance methodology](/methodology/equity-curve).
+
+## Example usage
+
+```python
+import pandas as pd
+import matplotlib.pyplot as plt
+
+df = pd.read_csv("derived-equity-curve.csv", parse_dates=["timestamp"])
+
+fig, ax = plt.subplots(figsize=(12, 5))
+ax.plot(df["timestamp"], df["adjustedWealthMultipleVsBaseline"], label="Adjusted (wallet)")
+ax.plot(df["timestamp"], df["adjustedMarkedMultipleVsBaseline"], label="Marked (margin)", alpha=0.7)
+ax.axhline(1.0, color="gray", linestyle="--", linewidth=0.8, label="Baseline (1×)")
+ax.set_title("XBT-equivalent adjusted wealth multiple vs 2020 baseline")
+ax.set_ylabel("Multiple vs baseline")
+ax.legend()
+plt.tight_layout()
+plt.show()
+
+# Print latest values
+latest = df.iloc[-1]
+print(f"Latest adjusted wealth:        {latest['adjustedWealthXBT']:.8f} XBT")
+print(f"Latest adjusted multiple:      {latest['adjustedWealthMultipleVsBaseline']:.6f}×")
+print(f"Latest marked wealth:          {latest['adjustedMarkedWealthXBT']:.8f} XBT")
+print(f"Latest marked multiple:        {latest['adjustedMarkedMultipleVsBaseline']:.6f}×")
+```

@@ -1,0 +1,205 @@
+---
+title: "Execution Ledger — api-v1-execution-tradeHistory.csv"
+description: "The primary balance-affecting execution ledger with 173,058 rows. Covers every trade fill, funding payment, and settlement from 2020-05-01 to present."
+---
+
+`api-v1-execution-tradeHistory.csv` is the primary balance-affecting execution ledger for this dataset. It contains 173,058 rows spanning from `2020-05-01T09:03:47.360Z` to `2026-04-17T12:00:00.361Z`, covering every trade fill, funding payment, and contract settlement recorded against the account over nearly six years. The data is sourced directly from the BitMEX `/api/v1/execution/tradeHistory` endpoint and exported in full without aggregation.
+
+## Column reference
+
+<ResponseField name="timestamp" type="string (datetime)">
+  Exchange-side event timestamp. Used as the primary ordering key for this ledger. When BitMEX exposes both `timestamp` and `transactTime`, `timestamp` takes precedence for accounting-effective ordering.
+</ResponseField>
+
+<ResponseField name="transactTime" type="string (datetime)">
+  Original exchange transaction time. Preserved as the exchange-native field but `timestamp` is used for event ordering.
+</ResponseField>
+
+<ResponseField name="execType" type="string">
+  Execution type. Key values: `"Trade"` for filled orders, `"Funding"` for perpetual contract funding payments, `"Settlement"` for contract settlements.
+</ResponseField>
+
+<ResponseField name="ordStatus" type="string">
+  Order status at the time of this execution row. Reflects the state of the parent order (e.g., `"Filled"`, `"PartiallyFilled"`).
+</ResponseField>
+
+<ResponseField name="symbol" type="string">
+  BitMEX instrument symbol, e.g. `XBTUSD`, `XBTUSDT`. Join to `api-v1-instrument.all.csv` for full contract specs.
+</ResponseField>
+
+<ResponseField name="side" type="string">
+  `"Buy"` or `"Sell"`.
+</ResponseField>
+
+<ResponseField name="orderQty" type="integer">
+  Total order quantity in contract units at the time of the execution event.
+</ResponseField>
+
+<ResponseField name="lastQty" type="integer">
+  Quantity of this specific fill in contract units.
+</ResponseField>
+
+<ResponseField name="leavesQty" type="integer">
+  Remaining unfilled quantity on the parent order after this execution.
+</ResponseField>
+
+<ResponseField name="price" type="number">
+  Limit price of the parent order. Null for market orders.
+</ResponseField>
+
+<ResponseField name="lastPx" type="number">
+  Fill price for this execution.
+</ResponseField>
+
+<ResponseField name="avgPx" type="number">
+  Cumulative average fill price on the parent order up to this execution.
+</ResponseField>
+
+<ResponseField name="currency" type="string">
+  Position currency for the instrument (e.g., `"USD"` for XBTUSD).
+</ResponseField>
+
+<ResponseField name="settlCurrency" type="string">
+  Settlement currency. `"XBt"` for XBT-settled (inverse) contracts; `"USDt"` for USDT-settled contracts.
+</ResponseField>
+
+<ResponseField name="execCost" type="integer">
+  Execution cost in the settlement currency's base unit (satoshis for `"XBt"`). Divide by 1e8 to convert to XBT.
+</ResponseField>
+
+<ResponseField name="execComm" type="integer">
+  Exchange commission charged for this execution, in satoshis. Negative values indicate maker rebates.
+</ResponseField>
+
+<ResponseField name="realisedPnl" type="integer">
+  Realised profit or loss from this execution, in satoshis (for XBT-settled contracts). Divide by 1e8 to convert to XBT. This field is the primary source for computing cumulative trading P&L.
+</ResponseField>
+
+<ResponseField name="homeNotional" type="number">
+  Notional value of the execution in the home (settlement) currency.
+</ResponseField>
+
+<ResponseField name="foreignNotional" type="number">
+  Notional value of the execution in the foreign (position) currency.
+</ResponseField>
+
+<ResponseField name="orderID" type="string">
+  UUID of the parent order. Links to `orderID` in `api-v1-order.csv`.
+</ResponseField>
+
+<ResponseField name="execID" type="string">
+  UUID unique to this execution row.
+</ResponseField>
+
+<ResponseField name="trdMatchID" type="string">
+  Exchange-assigned trade match ID.
+</ResponseField>
+
+<ResponseField name="text" type="string">
+  Intentionally kept in the public version of this dataset. Contains free-text explanations from BitMEX describing fills, funding payments, and settlement events.
+</ResponseField>
+
+<ResponseField name="brokerCommission" type="integer">
+  Broker-level commission, in satoshis.
+</ResponseField>
+
+<ResponseField name="brokerExecComm" type="integer">
+  Broker execution commission, in satoshis.
+</ResponseField>
+
+<ResponseField name="commission" type="number">
+  Commission rate applied to this execution.
+</ResponseField>
+
+<ResponseField name="cumQty" type="integer">
+  Cumulative filled quantity on the parent order up to this execution.
+</ResponseField>
+
+<ResponseField name="displayQty" type="integer">
+  Iceberg display quantity if applicable.
+</ResponseField>
+
+<ResponseField name="execCommCcy" type="string">
+  Currency in which `execComm` is denominated.
+</ResponseField>
+
+<ResponseField name="execInst" type="string">
+  Execution instructions on the parent order, e.g. `"ParticipateDoNotInitiate"` for post-only orders.
+</ResponseField>
+
+<ResponseField name="feeType" type="string">
+  Fee classification for this execution.
+</ResponseField>
+
+<ResponseField name="lastLiquidityInd" type="string">
+  Indicates whether the fill was a maker (`"AddedLiquidity"`) or taker (`"RemovedLiquidity"`).
+</ResponseField>
+
+<ResponseField name="ordType" type="string">
+  Order type of the parent order, e.g. `"Limit"`, `"Market"`, `"Stop"`.
+</ResponseField>
+
+<ResponseField name="pool" type="string">
+  Liquidity pool designation, if applicable.
+</ResponseField>
+
+<ResponseField name="stopPx" type="number">
+  Stop trigger price, for stop-type orders.
+</ResponseField>
+
+<ResponseField name="strategy" type="string">
+  Strategy tag applied to the execution, if any.
+</ResponseField>
+
+<ResponseField name="timeInForce" type="string">
+  Time-in-force instruction on the parent order: `"GoodTillCancel"`, `"ImmediateOrCancel"`, `"FillOrKill"`, or `"Day"`.
+</ResponseField>
+
+<ResponseField name="tradePublishIndicator" type="string">
+  Whether this trade was published to the public trade tape.
+</ResponseField>
+
+<ResponseField name="triggered" type="string">
+  Whether and how this order was triggered (e.g., `"StopOrderTriggered"`).
+</ResponseField>
+
+<ResponseField name="workingIndicator" type="boolean">
+  Whether the parent order was still live (working) at the time of this execution.
+</ResponseField>
+
+## Usage notes
+
+<Note>
+  `realisedPnl`, `execCost`, and `execComm` are stored in satoshis — BitMEX's internal integer representation for XBT-settled values. Divide by `1e8` to convert to XBT.
+
+  ```python
+  df["realisedPnl_xbt"] = df["realisedPnl"] / 1e8
+  df["execCost_xbt"]    = df["execCost"] / 1e8
+  df["execComm_xbt"]    = df["execComm"] / 1e8
+  ```
+
+  USDt-settled rows (where `settlCurrency == "USDt"`) use a different scale. Refer to `api-v1-wallet-assets.csv` for the `scale` factor per currency.
+</Note>
+
+## Key statistics
+
+| Field        | Value                          |
+| ------------ | ------------------------------ |
+| Rows         | 173,058                        |
+| First event  | `2020-05-01T09:03:47.360Z`     |
+| Last event   | `2026-04-17T12:00:00.361Z`     |
+| File size    | 68.4 MB                        |
+| SHA-256      | `2bcb46e6b81b7dab98a3bf570322e7e8581e204af650db7dd2141bc8c62228e1` |
+
+## Example usage
+
+```python
+import pandas as pd
+
+df = pd.read_csv("api-v1-execution-tradeHistory.csv", parse_dates=["timestamp"])
+
+trades = df[df["execType"] == "Trade"].copy()
+trades["realisedPnl_xbt"] = trades["realisedPnl"] / 1e8
+
+print(trades[["timestamp", "symbol", "side", "lastQty", "lastPx", "realisedPnl_xbt"]].head())
+```

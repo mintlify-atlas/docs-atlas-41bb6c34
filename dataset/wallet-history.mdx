@@ -1,0 +1,137 @@
+---
+title: "Wallet History — api-v1-user-walletHistory.csv"
+description: "Wallet event ledger with 17,099 rows covering deposits, withdrawals, funding payments, realised PnL, spot trades, and conversions from 2020 to 2026."
+---
+
+`api-v1-user-walletHistory.csv` is the wallet-side event ledger for this dataset. It contains 17,099 rows spanning from `2020-05-01T01:05:55.004Z` to `2026-04-17T12:14:50.533Z`, covering every deposit, withdrawal, funding payment, realised PnL booking, spot trade, and currency conversion recorded against the account. The data is sourced from the BitMEX `/api/v1/user/walletHistory?currency=all` endpoint, which returns wallet events across all currencies.
+
+## Transaction types
+
+<AccordionGroup>
+  <Accordion title="RealisedPNL">
+    Realised profit or loss booked from a closed or partially closed position. These rows are the wallet-side counterpart to the `realisedPnl` field in the execution ledger. Each position close or funding settlement that affects the wallet generates one of these rows.
+  </Accordion>
+
+  <Accordion title="Funding">
+    Perpetual contract funding payment. Positive `amount` means the account received funding (was short while funding rate was positive, or long while funding rate was negative). Negative `amount` means the account paid funding.
+  </Accordion>
+
+  <Accordion title="Deposit">
+    External XBT deposit credited to the account. In this dataset, all completed deposits occurred on `2020-05-01` — the first trading day — and there have been no completed deposits since.
+  </Accordion>
+
+  <Accordion title="Withdrawal">
+    External XBT withdrawal from the account. The `address` field is redacted in the public version of this dataset when `transactType` is `"Withdrawal"`.
+  </Accordion>
+
+  <Accordion title="SpotTrade">
+    XBT ↔ USDt conversion executed through BitMEX's spot trading interface. Spot trade pairs are treated as internal wallet swaps in the derived equity curve — they do not count as losses or gains.
+  </Accordion>
+
+  <Accordion title="Conversion">
+    Internal currency conversion event on BitMEX. Like `SpotTrade`, conversion pairs are treated as internal wallet swaps in the derived equity curve methodology.
+  </Accordion>
+
+  <Accordion title="Transfer">
+    Internal transfer between wallet sub-balances (e.g., between margin wallets). Transfer rows are neutralized (netted out) in the derived equity curve so they do not distort the wealth tracking.
+  </Accordion>
+</AccordionGroup>
+
+## Column reference
+
+<ResponseField name="timestamp" type="string (datetime)">
+  Event timestamp. Used as the primary ordering key for the derived equity curve when both `timestamp` and `transactTime` are available.
+</ResponseField>
+
+<ResponseField name="transactTime" type="string (datetime)">
+  Original exchange transaction time. Preserved as the exchange-native field.
+</ResponseField>
+
+<ResponseField name="transactType" type="string">
+  Type of wallet event. See transaction types above for the full list of values.
+</ResponseField>
+
+<ResponseField name="transactStatus" type="string">
+  Status of the transaction. Values include `"Completed"`, `"Pending"`, `"Canceled"`. Only `"Completed"` rows affect the equity curve for deposit and withdrawal adjustments.
+</ResponseField>
+
+<ResponseField name="currency" type="string">
+  Currency this wallet event affects (e.g., `"XBt"`, `"USDt"`).
+</ResponseField>
+
+<ResponseField name="network" type="string">
+  Blockchain network for deposit/withdrawal events.
+</ResponseField>
+
+<ResponseField name="amount" type="integer">
+  Event amount in the currency's base unit (satoshis for `"XBt"`, microUSDt for `"USDt"`). Use the `scale` field from `api-v1-wallet-assets.csv` to convert to human-readable units.
+</ResponseField>
+
+<ResponseField name="fee" type="integer">
+  Fee charged for the transaction, in the currency's base unit.
+</ResponseField>
+
+<ResponseField name="walletBalance" type="integer">
+  Running wallet balance in the currency's base unit after this event.
+</ResponseField>
+
+<ResponseField name="orderID" type="string">
+  Order UUID linked to this wallet event, if applicable (e.g., for `RealisedPNL` events linked to a specific trade).
+</ResponseField>
+
+<ResponseField name="transactID" type="string">
+  Unique transaction identifier for this wallet event.
+</ResponseField>
+
+<ResponseField name="address" type="string">
+  Blockchain address for deposit/withdrawal events. Redacted in the public version when `transactType` is `"Withdrawal"` or `"Transfer"`.
+</ResponseField>
+
+<ResponseField name="marginBalance" type="integer">
+  Margin balance in the currency's base unit at the time of this event.
+</ResponseField>
+
+## Privacy redactions
+
+<Note>
+  The following fields are removed or redacted in the public version of this dataset:
+
+  - `tx` — removed entirely (chain transaction hash).
+  - `text` — removed entirely (free-text exchange notes).
+  - `address` — redacted (replaced with an empty or placeholder value) when `transactType` is `"Withdrawal"` or `"Transfer"`.
+</Note>
+
+## Key statistics
+
+| Field        | Value                              |
+| ------------ | ---------------------------------- |
+| Rows         | 17,099                             |
+| First event  | `2020-05-01T01:05:55.004Z`         |
+| Last event   | `2026-04-17T12:14:50.533Z`         |
+| File size    | 2.75 MB                            |
+| SHA-256      | `ba3cd4258296e9704202a2286a90e9324652f94549632418dbc19286e8bf14e0` |
+
+## Example usage
+
+```python
+import pandas as pd
+
+df = pd.read_csv("api-v1-user-walletHistory.csv", parse_dates=["timestamp"])
+
+# Count events by transaction type
+event_counts = (
+    df.groupby("transactType")
+    .size()
+    .sort_values(ascending=False)
+    .rename("count")
+)
+print(event_counts)
+
+# Completed deposits and withdrawals only
+completed = df[df["transactStatus"] == "Completed"]
+deposits    = completed[completed["transactType"] == "Deposit"]
+withdrawals = completed[completed["transactType"] == "Withdrawal"]
+
+print(f"Completed deposits:    {len(deposits)}")
+print(f"Completed withdrawals: {len(withdrawals)}")
+```

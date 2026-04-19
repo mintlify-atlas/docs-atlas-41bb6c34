@@ -1,0 +1,79 @@
+---
+title: "How the Dataset Is Updated and Versioned"
+description: "How the BTC trading dataset is refreshed, tagged, and versioned — daily Git tag format, stable filename policy, and accessing historical build snapshots."
+---
+
+This dataset is designed for recurring refreshes. Each update pulls fresh data from BitMEX, rebuilds the public root with the same privacy redaction rules, and publishes a new tagged snapshot. Stable root filenames mean downstream scripts never break between builds, while daily Git tags provide a full audit trail of every snapshot ever published.
+
+## Update process
+
+Each build follows these steps in order:
+
+<Steps>
+  <Step title="Pull the full raw dataset from BitMEX">
+    Fetch the latest data from all source endpoints listed in `manifest.json`, including `tradeHistory`, `order`, `walletHistory`, position/wallet/margin snapshots, and reference files.
+  </Step>
+  <Step title="Rebuild the public root">
+    Regenerate all published CSV files and derived outputs (`derived-equity-curve.csv`, `cumulative-performance.png`, `manifest.json`) using the same filenames and the same privacy redaction rules as the previous build.
+  </Step>
+  <Step title="Commit the new root">
+    Commit the updated files to the repository. All root-level filenames remain identical between builds.
+  </Step>
+  <Step title="Tag the commit as data-YYYY-MM-DD">
+    Apply a Git tag in the format `data-YYYY-MM-DD` to the commit, where the date reflects the date of the data pull. This tag is the stable handle for that build.
+  </Step>
+</Steps>
+
+## Versioning strategy
+
+Two principles govern how versions are managed across builds:
+
+- **Stable filenames**: Root-level CSV filenames never change between builds. `api-v1-execution-tradeHistory.csv`, `api-v1-order.csv`, `api-v1-user-walletHistory.csv`, and all other published files keep their names indefinitely. Downstream scripts that reference filenames by path continue to work without modification after any update.
+
+- **Daily Git tags**: Each build is tagged `data-YYYY-MM-DD`. This provides a permanent, addressable reference for every historical state of the dataset. Readers can check out any past tag to inspect the exact files as they existed on that date.
+
+## Accessing historical snapshots
+
+Use standard Git tag operations to navigate between historical builds:
+
+```bash
+# Clone the repository
+git clone https://github.com/bwjoke/BTC-Trading-Since-2020.git
+cd BTC-Trading-Since-2020
+
+# List all available tags
+git tag --list "data-*" | sort -r | head -20
+
+# Check out a specific historical snapshot
+git checkout data-2024-06-01
+
+# Return to latest
+git checkout main
+```
+
+## Manifest.json as build metadata
+
+Each build includes a `manifest.json` at the repository root. It serves as a machine-readable integrity record for the entire build. The fields it contains are:
+
+| Field | Description |
+|---|---|
+| `generated_at` | ISO 8601 timestamp of when the build was produced |
+| `spec_version` | Schema and file structure version (currently `"1.0"`) |
+| `privacy_policy_version` | Redaction rules version applied to this build (currently `"0.4"`) |
+| `dataset_window` | `first_time` and `last_time` covering the full event range in the dataset |
+| `equity_curve_summary` | Baseline timestamp, baseline balance, total deposits/withdrawals, latest adjusted wealth, and methodology description |
+| `files[].sha256` | SHA-256 checksum for each published file |
+| `files[].rows` | Row count for each CSV file |
+| `files[].first_time` / `last_time` | Earliest and latest timestamps within each file |
+
+To verify the integrity of a local copy, compute the SHA-256 of any file and compare it against the value in `manifest.json` for that build.
+
+## One-click download
+
+For users who don't need the full Git history, GitHub Releases is the recommended download path. Each tagged build is attached as both `.zip` and `.tar.gz` archives containing the same flat repository root.
+
+Releases are available at: [https://github.com/bwjoke/BTC-Trading-Since-2020/releases](https://github.com/bwjoke/BTC-Trading-Since-2020/releases)
+
+<Tip>
+  If you are building a pipeline that ingests this data periodically, pin to a specific `data-YYYY-MM-DD` tag rather than tracking `main` to ensure reproducible results.
+</Tip>

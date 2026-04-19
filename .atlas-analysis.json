@@ -1,0 +1,72 @@
+{
+  "projectType": "general",
+  "projectName": "BTC Trading Since 2020",
+  "projectDescription": "A public open-intelligence archive of a real BTC trading account on BitMEX spanning 2020–present, including full execution ledgers, wallet history, position snapshots, and a derived equity curve.",
+  "theme": "luma",
+  "primaryColor": "#7c7c7c",
+  "lightColor": "#0a0a0a",
+  "darkColor": "#c7c7c7",
+  "navigation": {
+    "groups": [
+      {
+        "group": "Overview",
+        "pages": [
+          "introduction",
+          "quickstart"
+        ]
+      },
+      {
+        "group": "Dataset Files",
+        "pages": [
+          "dataset/execution-ledger",
+          "dataset/order-ledger",
+          "dataset/wallet-history",
+          "dataset/snapshots",
+          "dataset/reference-files",
+          "dataset/derived-equity-curve"
+        ]
+      },
+      {
+        "group": "Methodology",
+        "pages": [
+          "methodology/equity-curve",
+          "methodology/privacy-policy",
+          "methodology/update-policy"
+        ]
+      },
+      {
+        "group": "Reference",
+        "pages": [
+          "reference/schema",
+          "reference/terminology",
+          "reference/faq"
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Full execution ledger with 173,058+ rows spanning 2020–2026",
+    "Order lifecycle ledger with 43,214+ rows",
+    "Wallet event history covering deposits, withdrawals, funding, and realised PnL",
+    "Terminal position, wallet, and margin snapshots as reconstruction anchors",
+    "Derived XBT-equivalent equity curve with auditable methodology",
+    "Instrument dictionary and asset metadata reference files",
+    "Daily Git tags (data-YYYY-MM-DD) for versioned historical access",
+    "Privacy-redacted public version with documented redaction rules",
+    "52x+ adjusted wealth multiple from 2020 baseline",
+    "BitMEX Hall of Legends recognition for 70x BTC trading return over 3 years"
+  ],
+  "publicApiSurface": [
+    "api-v1-execution-tradeHistory.csv — primary execution ledger",
+    "api-v1-order.csv — order intent and lifecycle ledger",
+    "api-v1-user-walletHistory.csv — wallet event ledger",
+    "api-v1-position.snapshot.csv — terminal position anchor",
+    "api-v1-user-wallet.snapshot-all.csv — terminal wallet anchor",
+    "api-v1-user-margin.snapshot-all.csv — terminal margin/equity anchor",
+    "api-v1-user-walletSummary.all.csv — BitMEX-generated summary cross-check",
+    "api-v1-instrument.all.csv — instrument dictionary and contract spec reference",
+    "api-v1-wallet-assets.csv — asset scale and wallet metadata reference",
+    "derived-equity-curve.csv — XBT-equivalent wallet wealth curve",
+    "manifest.json — checksums, row counts, time ranges, and build metadata"
+  ]
+}

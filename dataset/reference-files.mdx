@@ -1,0 +1,120 @@
+---
+title: "Reference Files — Instruments and Wallet Assets"
+description: "Two reference dictionaries for interpreting BitMEX symbols, contract specs, asset scales, and wallet metadata referenced throughout the dataset."
+---
+
+Two reference files ship alongside the ledger and snapshot data: `api-v1-instrument.all.csv` and `api-v1-wallet-assets.csv`. These are lookup dictionaries rather than event ledgers. Their purpose is to let you interpret the symbols, contract specifications, settlement currencies, and asset scales referenced throughout the other dataset files using BitMEX-native definitions, without needing to call the BitMEX API directly.
+
+## Instrument dictionary
+
+`api-v1-instrument.all.csv` contains 3,026 rows covering all BitMEX instruments from the exchange's earliest listings in November 2014 through the latest build date (`2026-04-17T12:14:55.000Z`). It is sourced from the `/api/v1/instrument` endpoint. Note that it covers the full set of BitMEX instruments — not just the symbols traded in this account's history. Use it to look up contract specifications for any symbol that appears in the execution or order ledgers.
+
+<ResponseField name="symbol" type="string">
+  Instrument ticker, e.g. `XBTUSD`, `XBTUSDT`, `ETHUSD`. This is the join key to `symbol` in the execution and order ledger files.
+</ResponseField>
+
+<ResponseField name="state" type="string">
+  Instrument lifecycle state. Values: `"Open"` (currently trading), `"Closed"` (no longer trading), `"Settled"` (settled and expired), `"Unlisted"` (removed from listing).
+</ResponseField>
+
+<ResponseField name="typ" type="string">
+  Contract type code. Common values: `"FFWCSX"` for perpetual swaps, `"FFWCS"` for futures. See BitMEX API docs for the full type taxonomy.
+</ResponseField>
+
+<ResponseField name="listing" type="string (datetime)">
+  Date and time the instrument was listed on BitMEX.
+</ResponseField>
+
+<ResponseField name="expiry" type="string (datetime)">
+  Expiry date for futures contracts. Null for perpetual swaps.
+</ResponseField>
+
+<ResponseField name="underlying" type="string">
+  Underlying asset ticker, e.g. `"XBT"`, `"ETH"`.
+</ResponseField>
+
+<ResponseField name="quoteCurrency" type="string">
+  Quote currency for the instrument, e.g. `"USD"`.
+</ResponseField>
+
+<ResponseField name="settlCurrency" type="string">
+  Settlement currency. `"XBt"` means the contract settles in satoshis (inverse contract); `"USDt"` means the contract settles in USDT.
+</ResponseField>
+
+<ResponseField name="isInverse" type="boolean">
+  `true` for inverse contracts (e.g., XBTUSD) where the position is denominated in USD but settles in XBT. This affects how notional and PnL are calculated — for inverse contracts, PnL = (1/entry − 1/exit) × face value.
+</ResponseField>
+
+<ResponseField name="multiplier" type="integer">
+  Contract value multiplier. Determines position sizing and notional calculations. For XBTUSD, each contract is worth $1 of BTC at the current price.
+</ResponseField>
+
+<ResponseField name="lotSize" type="integer">
+  Minimum order increment in contract units.
+</ResponseField>
+
+<ResponseField name="tickSize" type="number">
+  Minimum price increment (tick size) for the instrument.
+</ResponseField>
+
+<ResponseField name="makerFee" type="number">
+  Maker fee rate (negative values indicate a rebate).
+</ResponseField>
+
+<ResponseField name="takerFee" type="number">
+  Taker fee rate.
+</ResponseField>
+
+## Wallet assets reference
+
+`api-v1-wallet-assets.csv` contains 52 rows — one per asset — sourced from the `/api/v1/wallet/assets` endpoint. Its primary use is to look up the `scale` factor for each currency so you can convert integer amounts in the wallet and execution files to human-readable decimal values.
+
+<ResponseField name="currency" type="string">
+  Currency code as used throughout the dataset (e.g., `"XBt"`, `"USDt"`).
+</ResponseField>
+
+<ResponseField name="majorCurrency" type="string">
+  Parent currency identifier, e.g. `"XBT"` for `"XBt"`. Useful for grouping sub-unit currencies with their parent asset.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  Human-readable name for the asset.
+</ResponseField>
+
+<ResponseField name="scale" type="integer">
+  Decimal scale factor. Amount fields in the wallet and ledger files are stored as integers — divide by `10^scale` to get the decimal value. For example, `scale=8` means divide by `1e8` to get XBT from satoshis.
+</ResponseField>
+
+<ResponseField name="enabled" type="boolean">
+  Whether this asset is currently active on BitMEX.
+</ResponseField>
+
+<ResponseField name="isMarginCurrency" type="boolean">
+  Whether this currency can be used as margin collateral.
+</ResponseField>
+
+## Usage example
+
+```python
+import pandas as pd
+
+# Load reference files
+instruments = pd.read_csv("api-v1-instrument.all.csv")
+executions  = pd.read_csv("api-v1-execution-tradeHistory.csv", parse_dates=["timestamp"])
+
+# Look up contract specs for all symbols in the execution ledger
+traded_symbols = executions["symbol"].unique()
+specs = instruments[instruments["symbol"].isin(traded_symbols)][
+    ["symbol", "typ", "isInverse", "settlCurrency", "multiplier", "makerFee", "takerFee"]
+].drop_duplicates("symbol")
+
+print(specs)
+
+# Load wallet assets to get scale factors
+assets = pd.read_csv("api-v1-wallet-assets.csv")
+scale_map = assets.set_index("currency")["scale"].to_dict()
+
+# Convert satoshi amounts to XBT using scale
+xbt_scale = scale_map.get("XBt", 8)
+executions["realisedPnl_xbt"] = executions["realisedPnl"] / (10 ** xbt_scale)
+```

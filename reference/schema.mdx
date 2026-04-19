@@ -1,0 +1,289 @@
+---
+title: "Full Schema Reference for All Dataset CSV Files"
+description: "Complete column definitions for all CSV files in the BTC Trading Since 2020 dataset, including data types, units, and source BitMEX API endpoints."
+---
+
+This page is the complete schema reference for all CSV files in the BTC Trading Since 2020 dataset. Column definitions are derived from the BitMEX API documentation and the `manifest.json` metadata file published alongside the data. Where columns contain scaled integer values denominated in satoshis, the conversion to XBT is noted. All row counts reflect the `data-2026-04-17` build.
+
+<AccordionGroup>
+  <Accordion title="api-v1-execution-tradeHistory.csv — 173,058 rows">
+    **Source endpoint:** `/api/v1/execution/tradeHistory`
+
+    Primary execution ledger. Every balance-affecting event — trade fills, funding payments, and contract settlements — produces a row here.
+
+    | Column | Type | Description |
+    |---|---|---|
+    | timestamp | datetime | Exchange-side event timestamp; primary ordering key |
+    | transactTime | datetime | Original exchange transaction time |
+    | execType | string | `"Trade"`, `"Funding"`, `"Settlement"`, `"New"`, `"Canceled"` |
+    | ordStatus | string | Order status at time of execution |
+    | symbol | string | BitMEX instrument symbol (e.g., `XBTUSD`) |
+    | side | string | `"Buy"` or `"Sell"` |
+    | orderQty | integer | Total order quantity in contract units |
+    | lastQty | integer | Fill quantity for this execution |
+    | leavesQty | integer | Remaining unfilled quantity |
+    | price | number | Order price |
+    | lastPx | number | Execution fill price |
+    | avgPx | number | Average fill price across all executions |
+    | currency | string | Margin/position currency |
+    | settlCurrency | string | Settlement currency (`"XBt"` or `"USDt"`) |
+    | execCost | integer | Execution cost in satoshis |
+    | execComm | integer | Exchange commission in satoshis |
+    | realisedPnl | integer | Realised PnL from this execution in satoshis |
+    | homeNotional | number | Home currency notional value |
+    | foreignNotional | number | Foreign currency notional value |
+    | orderID | string | Order UUID |
+    | execID | string | Execution UUID |
+    | trdMatchID | string | Trade match ID |
+    | text | string | Human-readable description of the execution (kept in public version) |
+    | brokerCommission | number | Broker commission (if applicable) |
+    | brokerExecComm | number | Broker execution commission |
+    | commission | number | Commission rate |
+    | cumQty | integer | Cumulative filled quantity for the order |
+    | displayQty | integer | Displayed (iceberg) quantity |
+    | execCommCcy | string | Commission currency |
+    | execInst | string | Execution instructions |
+    | feeType | string | Fee type classification |
+    | lastLiquidityInd | string | `"AddedLiquidity"` or `"RemovedLiquidity"` |
+    | ordType | string | Order type |
+    | pool | string | Liquidity pool identifier |
+    | stopPx | number | Stop trigger price |
+    | strategy | string | Strategy tag |
+    | timeInForce | string | Time-in-force instruction |
+    | tradePublishIndicator | string | Whether trade is published to market data |
+    | triggered | string | Trigger status for stop/conditional orders |
+    | workingIndicator | boolean | Whether order is currently working |
+  </Accordion>
+
+  <Accordion title="api-v1-order.csv — 43,214 rows">
+    **Source endpoint:** `/api/v1/order`
+
+    Order intent and lifecycle ledger. Captures when an order was placed, its type and size, and how it resolved. The `text` column is removed in the public version.
+
+    | Column | Type | Description |
+    |---|---|---|
+    | timestamp | datetime | Last update timestamp for this order record |
+    | transactTime | datetime | Original transaction time |
+    | ordStatus | string | Final or current order status (e.g., `"Filled"`, `"Canceled"`, `"New"`) |
+    | ordType | string | Order type (e.g., `"Market"`, `"Limit"`, `"Stop"`) |
+    | symbol | string | BitMEX instrument symbol |
+    | side | string | `"Buy"` or `"Sell"` |
+    | orderQty | integer | Total order quantity in contract units |
+    | cumQty | integer | Cumulative filled quantity |
+    | leavesQty | integer | Remaining unfilled quantity |
+    | price | number | Limit price |
+    | avgPx | number | Volume-weighted average fill price |
+    | stopPx | number | Stop trigger price |
+    | timeInForce | string | Time-in-force instruction |
+    | execInst | string | Execution instructions |
+    | displayQty | integer | Displayed (iceberg) quantity |
+    | workingIndicator | boolean | Whether the order is currently active |
+    | triggered | string | Trigger status for conditional orders |
+    | orderID | string | Order UUID |
+    | currency | string | Margin currency |
+    | ordRejReason | string | Rejection reason if the order was rejected |
+    | settlCurrency | string | Settlement currency |
+    | strategy | string | Strategy tag |
+  </Accordion>
+
+  <Accordion title="api-v1-user-walletHistory.csv — 17,099 rows">
+    **Source endpoint:** `/api/v1/user/walletHistory?currency=all`
+
+    Wallet event ledger covering deposits, withdrawals, funding payments, realised PnL, spot trades, and conversions across all currencies. The `tx` and `text` columns are removed in the public version. The `address` field is redacted for `Withdrawal` and `Transfer` rows.
+
+    | Column | Type | Description |
+    |---|---|---|
+    | timestamp | datetime | Exchange-side event timestamp |
+    | transactTime | datetime | Original exchange transaction time |
+    | transactType | string | Event category: `"Deposit"`, `"Withdrawal"`, `"RealisedPNL"`, `"Funding"`, `"Transfer"`, `"SpotTrade"`, `"Conversion"`, etc. |
+    | transactStatus | string | Status of the wallet event (e.g., `"Completed"`, `"Pending"`) |
+    | currency | string | Currency of this wallet event |
+    | network | string | On-chain network for deposit/withdrawal events |
+    | amount | integer | Event amount in the currency's native units (satoshis for XBt) |
+    | fee | integer | Fee charged for this event |
+    | walletBalance | integer | Running wallet balance after this event in native units |
+    | orderID | string | Associated order UUID (if applicable) |
+    | transactID | string | Unique wallet transaction identifier |
+    | address | string | On-chain address; redacted to `"Redacted"` for `Withdrawal` and `Transfer` rows |
+    | marginBalance | integer | Margin balance at the time of this event |
+  </Accordion>
+
+  <Accordion title="api-v1-position.snapshot.csv — 1 row (terminal snapshot)">
+    **Source endpoint:** `/api/v1/position`
+
+    Terminal position snapshot captured at export time. A single row representing the open position state.
+
+    | Column | Type | Description |
+    |---|---|---|
+    | timestamp | datetime | Snapshot timestamp |
+    | symbol | string | Instrument symbol |
+    | currency | string | Margin currency |
+    | currentQty | integer | Current open position size in contracts |
+    | avgEntryPrice | number | Average entry price for the position |
+    | markPrice | number | Exchange mark price used for unrealised PnL |
+    | liquidationPrice | number | Price at which the position would be liquidated |
+    | bankruptPrice | number | Price at which the position would go bankrupt |
+    | unrealisedPnl | integer | Unrealised PnL in satoshis |
+    | realisedPnl | integer | Cumulative realised PnL in satoshis |
+    | homeNotional | number | Position value in settlement currency |
+    | foreignNotional | number | Position value in quote currency |
+    | leverage | number | Effective leverage |
+    | crossMargin | boolean | `true` = cross-margin; `false` = isolated |
+    | initMarginReq | number | Initial margin requirement as a fraction |
+    | maintMarginReq | number | Maintenance margin requirement as a fraction |
+    | unrealisedPnlPcnt | number | Unrealised PnL as a percentage of cost |
+    | unrealisedRoePcnt | number | Unrealised return on equity percentage |
+  </Accordion>
+
+  <Accordion title="api-v1-user-wallet.snapshot-all.csv — 15 rows">
+    **Source endpoint:** `/api/v1/user/wallet?currency=all`
+
+    Terminal wallet snapshot across all currencies. 15 rows — one per currency held on the account at export time.
+
+    | Column | Type | Description |
+    |---|---|---|
+    | timestamp | datetime | Snapshot timestamp |
+    | currency | string | Currency identifier |
+    | amount | integer | Current wallet balance in native units |
+    | deposited | integer | Cumulative deposits in native units |
+    | withdrawn | integer | Cumulative withdrawals in native units |
+    | transferIn | integer | Cumulative inbound transfers |
+    | transferOut | integer | Cumulative outbound transfers |
+    | pendingCredit | integer | Pending inbound amount |
+    | pendingDebit | integer | Pending outbound amount |
+    | confirmedDebit | integer | Confirmed outbound amount awaiting settlement |
+  </Accordion>
+
+  <Accordion title="api-v1-user-margin.snapshot-all.csv — 15 rows">
+    **Source endpoint:** `/api/v1/user/margin?currency=all`
+
+    Terminal margin and equity snapshot across all currencies. 15 rows — one per currency.
+
+    | Column | Type | Description |
+    |---|---|---|
+    | timestamp | datetime | Snapshot timestamp |
+    | currency | string | Currency identifier |
+    | walletBalance | integer | Wallet balance in native units |
+    | marginBalance | integer | Margin balance (wallet + unrealised PnL) in native units |
+    | availableMargin | integer | Margin available to open new positions |
+    | withdrawableMargin | integer | Amount withdrawable without closing positions |
+    | unrealisedPnl | integer | Unrealised PnL in native units |
+    | realisedPnl | integer | Session realised PnL in native units |
+    | marginLeverage | number | Account-level effective leverage |
+    | marginUsedPcnt | number | Percentage of margin balance currently in use |
+    | riskLimit | integer | Current risk limit in native units |
+    | initMargin | integer | Initial margin requirement in native units |
+    | maintMargin | integer | Maintenance margin in native units |
+    | excessMargin | integer | Margin above maintenance requirement |
+    | grossComm | integer | Gross commissions paid |
+    | grossMarkValue | integer | Gross mark value of all open positions |
+  </Accordion>
+
+  <Accordion title="api-v1-user-walletSummary.all.csv — 80 rows">
+    **Source endpoint:** `/api/v1/user/walletSummary?currency=all`
+
+    BitMEX-generated aggregated summary across transaction types and currencies. Kept as a cross-check layer only — not the primary historical ledger.
+
+    | Column | Type | Description |
+    |---|---|---|
+    | currency | string | Currency identifier |
+    | transactType | string | Transaction category being summarised |
+    | symbol | string | Instrument symbol (where applicable) |
+    | amount | integer | Aggregate amount for this category in native units |
+    | fee | integer | Aggregate fees for this category |
+    | walletBalance | integer | Wallet balance after this summary bucket |
+    | marginBalance | integer | Margin balance after this summary bucket |
+    | pendingDebit | integer | Pending outbound amount |
+    | realisedPnl | integer | Aggregate realised PnL |
+    | unrealisedPnl | integer | Aggregate unrealised PnL |
+  </Accordion>
+
+  <Accordion title="api-v1-instrument.all.csv — 3,026 rows">
+    **Source endpoint:** `/api/v1/instrument`
+
+    Instrument dictionary and contract specification reference. Covers all instruments BitMEX has ever listed, including expired contracts.
+
+    | Column | Type | Description |
+    |---|---|---|
+    | symbol | string | Instrument symbol (e.g., `XBTUSD`) |
+    | state | string | Instrument state: `"Open"`, `"Settled"`, `"Unlisted"`, etc. |
+    | typ | string | Contract type code (e.g., `"FFWCSX"` for inverse perpetual) |
+    | listing | datetime | Listing timestamp |
+    | expiry | datetime | Expiry timestamp (null for perpetuals) |
+    | settle | datetime | Settlement timestamp (null for perpetuals) |
+    | underlying | string | Underlying asset ticker |
+    | quoteCurrency | string | Quote currency |
+    | settlCurrency | string | Settlement currency |
+    | isInverse | boolean | True = inverse contract (position in USD, settled in XBT) |
+    | isQuanto | boolean | True = quanto contract |
+    | multiplier | integer | Contract value multiplier |
+    | underlyingToPositionMultiplier | number | Conversion factor from underlying to position units |
+    | lotSize | integer | Minimum order size |
+    | tickSize | number | Minimum price increment |
+    | makerFee | number | Maker fee rate |
+    | takerFee | number | Taker fee rate |
+    | markMethod | string | Mark price calculation method |
+    | fundingRate | number | Current funding rate |
+    | fundingInterval | string | Funding payment interval |
+    | openInterest | integer | Open interest in contract units |
+  </Accordion>
+
+  <Accordion title="api-v1-wallet-assets.csv — 52 rows">
+    **Source endpoint:** `/api/v1/wallet/assets`
+
+    Asset scale and wallet metadata reference. 52 rows — one per currency or asset supported by BitMEX. Use `scale` to determine the integer divisor for converting raw balance values.
+
+    | Column | Type | Description |
+    |---|---|---|
+    | currency | string | Currency code |
+    | majorCurrency | string | Parent currency (e.g., `"XBT"` for `"XBt"`) |
+    | name | string | Human-readable currency name |
+    | currencyType | string | Currency type classification |
+    | scale | integer | Decimal scale factor. Divide raw integers by `10^scale` to get major units (e.g., scale=8 for XBT means divide by 10^8) |
+    | enabled | boolean | Whether the asset is currently active on BitMEX |
+    | isMarginCurrency | boolean | Whether this asset can be used as margin |
+    | memoRequired | boolean | Whether deposits require a memo/tag |
+    | asset | string | Canonical asset identifier |
+    | networks | string | Supported on-chain networks |
+    | assetID | string | BitMEX internal asset ID |
+    | maxWithdrawalAmount | integer | Maximum withdrawal in native units |
+    | minDepositAmount | integer | Minimum deposit in native units |
+    | minWithdrawalAmount | integer | Minimum withdrawal in native units |
+  </Accordion>
+
+  <Accordion title="derived-equity-curve.csv — 17,083 rows">
+    **Source:** Derived from `api-v1-user-walletHistory.csv`
+
+    XBT-equivalent wallet wealth curve computed from wallet history events. Each row corresponds to a wallet event and records the adjusted wealth state at that point in time.
+
+    | Column | Type | Description |
+    |---|---|---|
+    | timestamp | datetime | Wallet event timestamp (primary ordering key) |
+    | transactTime | datetime | Original exchange transaction time |
+    | transactType | string | Event type from the underlying wallet history row |
+    | transactStatus | string | Event status from the underlying wallet history row |
+    | reference | string | Source reference for the event |
+    | eventCurrencies | string | Currencies involved in this event |
+    | walletBalanceXBT | number | XBT wallet balance after this event |
+    | usdtWalletBalanceUSDt | number | USDt wallet balance after this event |
+    | xbtUsdtRate | number | XBT/USDT rate applied for USDt-to-XBT conversion |
+    | walletBalanceXBTEquivalent | number | Total wallet balance converted to XBT equivalent |
+    | marginBalanceXBT | number | XBT margin balance after this event |
+    | marginBalanceXBTEquivalent | number | Total margin balance converted to XBT equivalent |
+    | cumulativeCompletedDepositsAfterBaselineXBT | number | Running total of completed external deposits after baseline (XBT) |
+    | cumulativeCompletedWithdrawalsAfterBaselineXBT | number | Running total of completed external withdrawals after baseline (XBT) |
+    | adjustedWealthXBT | number | Wallet-equivalent wealth after stripping deposits and adding back withdrawals (XBT) |
+    | adjustedWealthMultipleVsBaseline | number | `adjustedWealthXBT` divided by baseline (52.397274x at latest build) |
+    | adjustedMarkedWealthXBT | number | Same as adjusted wealth but using margin balance to include unrealised PnL (XBT) |
+    | adjustedMarkedMultipleVsBaseline | number | `adjustedMarkedWealthXBT` divided by baseline (52.052785x at latest build) |
+    | baselineBalanceXBT | number | Baseline reference value (1.83953943 XBT) |
+    | baselineTimestamp | datetime | Baseline reference timestamp (2020-05-01T14:39:40.387Z) |
+    | methodologyVersion | string | Version identifier for the equity curve calculation methodology |
+  </Accordion>
+</AccordionGroup>
+
+## Satoshi scale note
+
+<Note>
+Values in `execCost`, `execComm`, `realisedPnl`, `walletBalance`, `amount`, and `marginBalance` in XBT-settled files are stored in satoshis — the smallest unit of Bitcoin. 1 XBT = 100,000,000 satoshis. Divide by `1e8` to convert to XBT. The `scale` column in `api-v1-wallet-assets.csv` confirms the decimal scale factor for each currency: a `scale` of `8` means divide raw integers by `10^8`.
+</Note>

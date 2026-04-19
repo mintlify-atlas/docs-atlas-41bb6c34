@@ -1,0 +1,55 @@
+---
+title: "Privacy Redactions in the Public Dataset Version"
+description: "Documents what personal and sensitive information is removed or redacted from the public dataset, and which fields are intentionally preserved and why."
+---
+
+The public repository is a privacy-processed version of the account's full trading history. The goal is to publish as much useful context as possible — full execution ledgers, wallet event history, order records, terminal snapshots, and reference dictionaries — while removing identifying personal data, API credentials, and chain-level transaction metadata. Every redaction decision is documented here so readers know precisely what is and is not present in the published files.
+
+## What is removed
+
+<AccordionGroup>
+  <Accordion title="account column (all files)">
+    The `account` field is removed from every published CSV file where it existed. This applies across all endpoint-derived files: `api-v1-execution-tradeHistory.csv`, `api-v1-order.csv`, `api-v1-user-walletHistory.csv`, and all snapshot files. No account identifier appears in any published file.
+  </Accordion>
+  <Accordion title="api-v1-user-walletHistory.csv">
+    Three fields receive special handling in the wallet history file:
+
+    - **`tx` column** — removed entirely. This column carries chain-level transaction hashes that could be used to trace on-chain activity.
+    - **`text` column** — removed entirely. This field contains internal exchange notes that may include sensitive identifiers.
+    - **`address` column** — redacted selectively. The `address` field is set to `"Redacted"` only when `transactType` is `"Withdrawal"` or `"Transfer"`. For all other row types the field is preserved as-is, because it does not expose personal wallet addresses in those cases.
+  </Accordion>
+  <Accordion title="api-v1-order.csv">
+    The `text` column is removed from the order ledger. All other columns in the published schema are retained, including order IDs, statuses, quantities, prices, and timestamps.
+  </Accordion>
+  <Accordion title="Not published at all">
+    Several data categories are not included in the repository in any form:
+
+    - `/api/v1/user` profile payloads (name, email, KYC details)
+    - Raw API keys and secrets
+    - `/api/v1/execution` lifecycle rows that are only internal state noise beyond what `tradeHistory` exposes
+    - Login, IP address, device, and session/profile data
+    - Chain transaction hashes from the wallet history (`tx` column)
+  </Accordion>
+</AccordionGroup>
+
+## What is intentionally kept
+
+Some fields that could theoretically be removed are retained because they add analytical value without exposing personal information:
+
+- **`text` in `api-v1-execution-tradeHistory.csv`** — this field is intentionally kept because it helps explain fills, funding payments, and settlements. Understanding why a particular execution row exists often requires this label, and it does not carry personally identifying content.
+- **`address` in `api-v1-user-walletHistory.csv` for non-withdrawal/non-transfer rows** — the field is preserved for rows where `transactType` is not `"Withdrawal"` or `"Transfer"`, because in those cases the value does not expose a personal external wallet address.
+
+## Privacy policy version
+
+The `manifest.json` file at the repository root tracks two version fields alongside the build metadata:
+
+| Field | Current value | Purpose |
+|---|---|---|
+| `privacy_policy_version` | `"0.4"` | Identifies which set of redaction rules was applied to produce this build |
+| `spec_version` | `"1.0"` | Identifies the schema and file structure version |
+
+Readers can use `privacy_policy_version` to determine whether the redaction rules applied to a given build match this document. If the version increments in a future build, the diff in redaction rules will be reflected in an updated version of this page.
+
+<Warning>
+  The public version does not include raw API keys, profile data, login records, or chain transaction hashes. Do not attempt to reconstruct any removed fields.
+</Warning>

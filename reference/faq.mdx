@@ -1,0 +1,96 @@
+---
+title: "Frequently Asked Questions About the Dataset"
+description: "Answers to common questions about the BTC Trading Since 2020 dataset — interpreting performance figures, data suitability, satoshi conversions, and update cadence."
+---
+
+This page answers common questions about what the dataset covers, how to interpret the performance figures, and what the data is and is not suitable for. All figures reflect the `data-2026-04-17` build.
+
+<AccordionGroup>
+  <Accordion title="What does 52x adjusted wealth mean?">
+    The **52.397274x** figure is the latest adjusted wealth multiple: the ratio of the current adjusted account wealth (**96.39 XBT**) to the baseline balance (**1.83953943 XBT** on 2020-05-01).
+
+    Adjusted wealth strips out later external deposits and adds back later external withdrawals to approximate the trading result itself, rather than measuring the raw account balance (which would be distorted by capital movements). See the equity curve methodology page for the full calculation, and the `derived-equity-curve.csv` file for the row-by-row reconstruction.
+  </Accordion>
+
+  <Accordion title="How does this relate to the BitMEX 70x Hall of Legends figure?">
+    BitMEX highlighted a **70x BTC-trading return over 3 years** on its Hall of Legends page. That figure reflects a specific 3-year window and the methodology used by BitMEX for that recognition.
+
+    The **52x** figure in this dataset reflects a longer window — **2020 through present, approximately 6 years** — using the adjusted wealth methodology documented here. The full multi-year dataset shows the record across the entire period including drawdowns and recoveries, not just the strongest 3 years. The two figures are measuring different windows and are not directly comparable.
+  </Accordion>
+
+  <Accordion title="Is this dataset suitable for backtesting trading strategies?">
+    It depends on your use case.
+
+    The data represents **manual, discretionary, chart-driven trading** — not a systematic strategy with defined rules that can be mechanically replicated. It is well-suited for:
+
+    - Studying long-horizon BTC trading behavior across multiple market cycles
+    - Regime adaptation and position sizing patterns
+    - Drawdown handling and recovery analysis
+    - Long-term compounding dynamics under uncertainty
+
+    It is **not** suitable for HFT, order book microstructure research, or millisecond price prediction. There is no tick-level market data, no order book state, and no high-frequency signal construction possible from these files.
+  </Accordion>
+
+  <Accordion title="What is XBT and how is it different from BTC?">
+    **XBT** is an alternative ticker for Bitcoin (BTC) used by some exchanges, following the ISO 4217 convention for non-national currencies. They refer to the same asset. BitMEX uses XBT internally; BTC is more commonly used on other exchanges.
+
+    In the dataset, **XBt** (lowercase `t`) refers to **satoshis** — the smallest unit of Bitcoin. 1 XBT = 100,000,000 XBt. Integer-valued balance and PnL columns in XBT-settled files (e.g., `execCost`, `walletBalance`, `realisedPnl`) are denominated in XBt (satoshis).
+  </Accordion>
+
+  <Accordion title="Why are some columns set to 'Redacted' in walletHistory?">
+    The `address` field is redacted when `transactType` is `"Withdrawal"` or `"Transfer"` to avoid publishing on-chain wallet addresses that could enable address clustering or identity linkage.
+
+    All other address values (e.g., deposit addresses) are preserved. The `tx` and `text` columns are removed entirely from the walletHistory file. See the Privacy Policy page for the full list of redactions applied across all files.
+  </Accordion>
+
+  <Accordion title="How often is the dataset updated?">
+    The dataset is designed for **daily refreshes**. Each update produces a new Git commit and tag in the format `data-YYYY-MM-DD`. The latest build tag is **`data-2026-04-17`**.
+
+    Each build:
+    1. Pulls the full raw dataset from BitMEX
+    2. Rebuilds the public root with stable filenames and the same privacy rules
+    3. Commits the new root
+    4. Tags the commit
+
+    Subscribe to GitHub repository releases to be notified of new builds. If you prefer not to clone the full Git history, each tagged build is available as `.zip` and `.tar.gz` archives on the Releases page.
+  </Accordion>
+
+  <Accordion title="How do I convert satoshi values to XBT?">
+    Many balance and PnL columns (e.g., `realisedPnl`, `execCost`, `walletBalance`) are stored in satoshis for XBT-settled instruments. Divide by **100,000,000 (1e8)** to get XBT.
+
+    The `scale` column in `api-v1-wallet-assets.csv` confirms the decimal scale for each currency. A `scale` of `8` means divide by `10^8`.
+
+    ```python
+    import pandas as pd
+
+    df = pd.read_csv("api-v1-execution-tradeHistory.csv")
+    df["realisedPnl_xbt"] = df["realisedPnl"] / 1e8
+    ```
+
+    <Tip>
+      Filter to `settlCurrency == "XBt"` before converting. USDt-settled rows use a different scale — check the `scale` column in `api-v1-wallet-assets.csv` for the exact divisor for each currency.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="What is the difference between tradeHistory and order files?">
+    **`api-v1-order.csv`** captures **order intent and lifecycle**: when an order was placed, its type, size, and whether it was filled, canceled, or rejected. One row per order state transition.
+
+    **`api-v1-execution-tradeHistory.csv`** captures the **actual execution events**: each fill, funding payment, and settlement that affected the account balance. One order can produce multiple execution rows (partial fills, or a single fill followed by funding events).
+
+    Use the **execution ledger** as the primary source for PnL analysis and reconstructing the account balance. Use the **order ledger** for studying order management behavior: placement timing, order types, cancellation patterns, and fill rates.
+
+    The two files are linked via `orderID`.
+  </Accordion>
+
+  <Accordion title="What is the live companion to this dataset?">
+    The real-time dashboard companion to this historical archive is [wsnb.online](https://wsnb.online).
+
+    This repository provides the **long-horizon historical layer**: the full execution ledger, wallet history, and equity curve from 2020-05-01 onward, updated daily via Git tags. `wsnb.online` provides the **live current-state layer**: real-time position, balance, and performance data.
+  </Accordion>
+
+  <Accordion title="Can I use this data for research or publication?">
+    The repository is public and the data is published for open-intelligence purposes. Check the repository's license file for formal terms. Attribution to the source repository is appreciated.
+
+    The dataset includes real execution and wallet history from a live trading account. If you publish findings based on this data, be precise about the time window and methodology you use, since the adjusted wealth figures and raw balance figures will differ materially.
+  </Accordion>
+</AccordionGroup>

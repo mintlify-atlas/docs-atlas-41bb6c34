@@ -1,80 +1,127 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Get started with BTC Trading Since 2020"
+description: "Learn how to download, explore, and work with the BTC trading dataset in three steps — from one-click download to your first data query."
 ---
 
-## Get started in three steps
+The BTC Trading Since 2020 dataset is a flat collection of CSV files in a public GitHub repository. You can access it by cloning the repo, downloading a tagged release archive, or reading individual files directly. This page walks you through each approach and shows you how to load the core files.
 
-Get your documentation site running locally and make your first customization.
+## Choose your download method
 
-### Step 1: Set up your local environment
+<Tabs>
+  <Tab title="GitHub Release (recommended)">
+    The GitHub Releases page provides pre-packaged `.zip` and `.tar.gz` archives for every daily tag. This is the fastest option if you do not need the full Git history.
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    <Steps>
+      <Step title="Open the Releases page">
+        Go to [github.com/bwjoke/BTC-Trading-Since-2020/releases](https://github.com/bwjoke/BTC-Trading-Since-2020/releases) and find the latest `data-YYYY-MM-DD` tag.
+      </Step>
+      <Step title="Download the archive">
+        Click the `.zip` or `.tar.gz` asset. The archive contains the same flat root directory as the repository.
+      </Step>
+      <Step title="Unpack and verify">
+        Unpack the archive. Cross-check file checksums against `manifest.json` if you want to verify integrity.
 
-### Step 2: Deploy your changes
+        ```bash
+        unzip btc-trading-data-2026-04-17.zip
+        python3 -c "
+        import json, hashlib
+        with open('manifest.json') as f:
+            m = json.load(f)
+        for entry in m['files']:
+            if 'sha256' not in entry:
+                continue
+            with open(entry['file'], 'rb') as f:
+                actual = hashlib.sha256(f.read()).hexdigest()
+            status = 'OK' if actual == entry['sha256'] else 'MISMATCH'
+            print(status, entry['file'])
+        "
+        ```
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="Git clone">
+    Clone the full repository to get the complete Git history, including all daily tags.
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    ```bash
+    git clone https://github.com/bwjoke/BTC-Trading-Since-2020.git
+    cd BTC-Trading-Since-2020
+    ```
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    To check out a specific historical snapshot:
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    ```bash
+    git checkout data-2024-01-01
+    ```
 
-### Step 3: Go live
+    Tags follow the format `data-YYYY-MM-DD`.
+  </Tab>
+</Tabs>
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+## Explore the data
 
-## Next steps
+Once you have the files, load the core datasets. The primary execution ledger is the main starting point.
 
-Now that you have your docs running, explore these key features:
+<Steps>
+  <Step title="Load the execution ledger">
+    `api-v1-execution-tradeHistory.csv` is the primary balance-affecting ledger with 173,058 rows. Load it with pandas or any CSV tool:
 
-<CardGroup cols={2}>
+    ```python
+    import pandas as pd
 
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
+    df = pd.read_csv("api-v1-execution-tradeHistory.csv", parse_dates=["timestamp", "transactTime"])
+    print(df.shape)          # (173058, 39)
+    print(df["symbol"].value_counts().head(10))
+    print(df[df["execType"] == "Trade"][["timestamp", "symbol", "side", "lastQty", "lastPx", "realisedPnl"]].head())
+    ```
 
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
+    Key columns: `timestamp`, `execType`, `symbol`, `side`, `lastQty`, `lastPx`, `realisedPnl`, `settlCurrency`.
+  </Step>
+  <Step title="Load the wallet history">
+    `api-v1-user-walletHistory.csv` contains 17,099 wallet events including deposits, withdrawals, funding payments, and realised PnL:
 
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
+    ```python
+    wallet = pd.read_csv("api-v1-user-walletHistory.csv", parse_dates=["timestamp", "transactTime"])
+    # Filter to realised PnL rows only
+    pnl = wallet[wallet["transactType"] == "RealisedPNL"]
+    print(pnl[["timestamp", "currency", "amount", "walletBalance"]].tail(10))
+    ```
+  </Step>
+  <Step title="Plot the equity curve">
+    `derived-equity-curve.csv` provides a pre-computed XBT-equivalent wealth curve with 17,083 rows, ready to plot:
 
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
+    ```python
+    import pandas as pd
+    import matplotlib.pyplot as plt
 
-</CardGroup>
+    curve = pd.read_csv("derived-equity-curve.csv", parse_dates=["timestamp"])
+    curve = curve.set_index("timestamp")
 
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>
+    plt.figure(figsize=(12, 5))
+    plt.plot(curve["adjustedWealthMultipleVsBaseline"])
+    plt.title("Adjusted Wealth Multiple vs Baseline (2020–present)")
+    plt.ylabel("Multiple")
+    plt.xlabel("Date")
+    plt.tight_layout()
+    plt.savefig("equity_curve.png")
+    ```
+  </Step>
+</Steps>
+
+## Files at a glance
+
+| File | Rows | Role |
+|---|---|---|
+| `api-v1-execution-tradeHistory.csv` | 173,058 | Primary execution ledger |
+| `api-v1-order.csv` | 43,214 | Order intent and lifecycle |
+| `api-v1-user-walletHistory.csv` | 17,099 | Wallet events |
+| `derived-equity-curve.csv` | 17,083 | XBT-equivalent wealth curve |
+| `api-v1-instrument.all.csv` | 3,026 | Instrument dictionary |
+| `api-v1-user-walletSummary.all.csv` | 80 | Summary cross-check |
+| `api-v1-wallet-assets.csv` | 52 | Asset metadata |
+| `api-v1-position.snapshot.csv` | 1 | Terminal position anchor |
+| `api-v1-user-wallet.snapshot-all.csv` | 15 | Terminal wallet anchor |
+| `api-v1-user-margin.snapshot-all.csv` | 15 | Terminal margin anchor |
+
+<Tip>
+Start with `derived-equity-curve.csv` for the performance story and `api-v1-execution-tradeHistory.csv` for trade-level analysis. Use `api-v1-instrument.all.csv` as a reference dictionary when you encounter unfamiliar symbols.
+</Tip>
